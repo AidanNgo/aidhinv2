@@ -13,6 +13,12 @@
                            here. Raise this one first if you want the
                            photos larger still.
 
+                           The vw term below is also what governs how
+                           much empty box is left under a WIDE photo,
+                           since a fixed box sized for upright ones
+                           cannot be filled by a wide one — see the note
+                           on the value itself.
+
                            Treat it as a CEILING rather than a promise:
                            the max-height on .carousel-stage below hands
                            control to the host page whenever that page
@@ -51,12 +57,32 @@
        what keeps the arrows — centred on the stage — alongside the
        photo instead of stranded in empty space below it.
 
-       65vw rather than something tighter because the stage is only part
-       of the width (the navbar column and the arrows take the rest), so
-       this lands around 1.2x the stage's own width. Tighter starts
-       squeezing UPRIGHT photos, which are the majority here and the
-       ones that actually want the height. */
-    --carousel-height: min(clamp(400px, 83vh, 920px), 65vw);
+       ── Why 50 and not 65 ───────────────────────────────────
+       The stage is only part of the window — the navbar column and the
+       arrows take the rest — and its share is not constant: measured,
+       it runs 0.50 of the window at 800px wide up to 0.70 at 1600px. So
+       65vw was about 1.3x the stage's own width at exactly the widths
+       where that hurts most, and the box stood well clear of anything a
+       wide photo could reach. With the statement now sitting under the
+       carousel, that surplus reads as a hole between the picture and
+       the words rather than as margin at the foot of the page.
+
+       50vw closes about half of it. It costs nothing on a wide screen,
+       where 83vh is the binding cap and the photos are untouched, and
+       it does not change the shape of the page — it lowers the box, and
+       upright photos, which are height-limited, come down with it:
+
+         window   box: 65 -> 50    dead space under a wide photo
+         1600     747 -> 747       2px -> 2px      (unchanged)
+         1280     747 -> 640       203px -> 96px
+         1000     650 -> 500       267px -> 117px
+          800     520 -> 400       253px -> 133px
+
+       So this is a real trade, and the upright photos are the ones
+       paying: they lose 14% of their height at 1280 and 23% at 1000.
+       Raise the number to give it back and the dead space returns with
+       it; the two move together and no value removes both. */
+    --carousel-height: min(clamp(400px, 83vh, 920px), 50vw);
 
     --carousel-fade: 350ms;
 
@@ -352,13 +378,29 @@
    ───────────────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
     .carousel {
-        /* No vw cap on this one, unlike the desktop value above. Down
-           here the navbar is above the content rather than beside it,
-           so the stage already has nearly the whole width — the box
-           isn't outrunning the photo the way it does at mid widths, and
-           a vw cap would only shrink upright photos on the screen that
-           can least afford it. */
-        --carousel-height: clamp(280px, 52vh, 460px);
+        /* A looser cap than the 50vw above, because down here the
+           navbar sits above the content rather than beside it and the
+           stage already has nearly the whole width — so the same
+           fraction of the window would be a far harsher crop on the
+           box than it is on a desktop. 80vw is the equivalent bite.
+
+           It is here for the same reason as the desktop cap. Without
+           it, on a 375x812 phone the box stood 422 tall while a wide
+           photo reached only 177, leaving 246 of empty box between the
+           picture and the statement below. 80vw takes the box to 300
+           and that surplus to 123.
+
+           And it is the same trade, paid by the same photos: an
+           upright one loses height to buy that space back.
+
+             phone      box: none -> 80vw    dead space under a wide photo
+             320x568    295 -> 256           155px -> 116px
+             375x812    422 -> 300           245px -> 123px
+             414x896    460 -> 331           257px -> 128px
+
+           Raise the number to give the upright photos their height
+           back and the empty box returns with it. */
+        --carousel-height: min(clamp(280px, 52vh, 460px), 80vw);
 
         /* Flat numbers, not the clamps above: those are still scaling
            with vw down here and would keep shrinking. */

@@ -18,13 +18,53 @@
                        outgrowing a narrow screen; Germania One is
                        condensed, so it takes less width than the size
                        suggests.
-       --mlniy-frame : how tall this page is allowed to be. See the
-                       block below — you should not need to touch it.
+       --mlniy-frame : the most the photo half of this page may take —
+                       one screen. A ceiling, not a reservation: when
+                       the photo needs less, the statement moves up to
+                       meet it. See the block below — you should not
+                       need to touch it.
+
+       The statement under the carousel:
+       --mlniy-text-width : how wide the statement's column is. Starts
+                            at --mlniy-width, the measure the title and
+                            the other pages share, and opens out to the
+                            maximum once the window is wide enough to
+                            spare it — so it is the title's width on a
+                            laptop and a little broader on a desktop,
+                            with no step in between.
+       --mlniy-text-top   : the gap between the carousel's screen and
+                            the first line of the text.
+       --mlniy-text-size  : its type size. 18px is what the About bio
+                            uses, and this is the same Cardo.
+       --mlniy-text-leading : line height. It is also the paragraph
+                            gap, so that gap IS one blank line — which
+                            is how the manuscript separates them.
+       --mlniy-text-pause : the silence between "One thing remains
+                            forever:" and the closing line. The one
+                            piece of spacing in the statement that
+                            means something, so it is the one that gets
+                            its own knob.
+       --mlniy-text-indent : the first line of each paragraph. The
+                            manuscript tabs them in by 36pt against 11pt
+                            type, so the em value below IS that tab —
+                            and being in em it holds its proportion if
+                            --mlniy-text-size changes. The <= 640px
+                            block at the bottom of this file sets its
+                            own, smaller value: the column is half as
+                            wide there, so the same tab would be twice
+                            the share of the line.
        ───────────────────────────────────────────────────────────── */
     --mlniy-top: calc(60px - var(--page-inset));
     --mlniy-width: 680px;
     --mlniy-size: clamp(20px, 4vw, 30px);
     --mlniy-carousel-gap: 20px;
+
+    --mlniy-text-width: clamp(var(--mlniy-width), 55vw, 760px);
+    --mlniy-text-top: 64px;
+    --mlniy-text-size: 18px;
+    --mlniy-text-leading: 1.6;
+    --mlniy-text-pause: clamp(80px, 14vh, 180px);
+    --mlniy-text-indent: 3.2em;
 
     /* ── Why this page has a fixed height ─────────────────────────
        This is the one page that must never scroll: it is a single photo
@@ -75,20 +115,62 @@
     --mlniy-x-limit: calc(-50% + min(var(--mlniy-width), 100%) / 2);
     --mlniy-x: max(var(--mlniy-x-screen), var(--mlniy-x-limit));
 
+    /* Two children stacked and centred: the one-screen stage, then the
+       statement under it. This column has no height of its own — it is
+       as tall as those two — so the page grows with the words and
+       scrolls, exactly as About does. The stage below is what holds the
+       photo to a single screen; that guarantee is about the picture, not
+       about the page, and it stays intact with text underneath. */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    /* Applied after layout, so the slide never disturbs the centring —
+       and it is on the whole column, which is what keeps the statement
+       on the same centre line as the title and the photo without
+       repeating any of the maths above. */
+    transform: translateX(var(--mlniy-x));
+}
+
+/* The screen the photo gets, at most. Everything here was on .mlniy
+   before the statement existed: the same top gap, the same centred
+   column, and the same frame — now as a ceiling rather than a claim,
+   for the reason set out below. */
+.mlniy-stage {
+    /* The column is centred by .mlniy's align-items, so without this the
+       stage would shrink to the width of its own content and the title's
+       max-width: 100% would have nothing to measure against. */
+    width: 100%;
+
     display: flex;
     flex-direction: column;
     align-items: center;
     padding-top: var(--mlniy-top);
 
-    /* height, not max-height, so the number below it is definite — the
-       carousel sizes itself as a percentage of this, and a percentage
-       has nothing to resolve against a max-height. Everything is
-       border-box (index.css), so --mlniy-top is spent out of this
-       figure rather than added on top of it. */
-    height: var(--mlniy-frame);
+    /* ── A ceiling, not a reservation ─────────────────────────
+       max-height, so the stage is as tall as the title and the carousel
+       need and no taller. This was `height` while the carousel was the
+       whole page, where claiming the screen cost nothing because there
+       was nothing underneath. With the statement below it, every pixel
+       the stage claimed and did not use became a pixel of gap between
+       the photo and the words — and since the carousel's box shrinks
+       with the window while the screen does not, that gap GREW as the
+       window got smaller. 244px of it at 800px wide, against 13px at
+       1600px. It is 0 at both now.
 
-    /* Applied after layout, so the slide never disturbs the centring. */
-    transform: translateX(var(--mlniy-x));
+       The no-scroll guarantee survives the change. When the ceiling
+       binds — a short window, or a title that has wrapped to two lines
+       — the carousel row is the flex item that gives way (flex: 0 1 auto
+       below, and it has ~20x the title's base size, so it absorbs
+       essentially all of the shrink). Flexing gives that row a definite
+       height, which is what .carousel-stage's `max-height: 100%` in
+       Carousel.css needs to resolve against. When the ceiling does NOT
+       bind there is nothing to resolve and nothing that needs to: the
+       stage is already exactly the height the carousel asked for.
+
+       Everything is border-box (index.css), so --mlniy-top is spent out
+       of this figure rather than added on top of it. */
+    max-height: var(--mlniy-frame);
 }
 
 .mlniy-title {
@@ -151,6 +233,115 @@
     min-height: 0;
 }
 
+/* ── The statement ─────────────────────────────────────
+   Centred on the same axis as the title and the photo above it — the
+   slide that puts that axis on the screen's centre lives on .mlniy and
+   applies to this for free, whatever width the column takes.
+
+   That width runs from 680px, the measure the title and the About photo
+   share, to 760px on a wide desktop: about 75 to 84 characters of 18px
+   Cardo. Long enough not to chop these sentences into fragments, short
+   enough that the eye still finds the next line without hunting for it.
+
+   55vw is what ties the growth to the window: below about 1240px it
+   resolves under 680 and the floor holds, so everything from a small
+   laptop down is exactly as it was, and only a genuinely wide screen
+   sees the wider measure. The ceiling arrives around 1420px.
+
+   max-width is the other half. Once the column is narrower than the
+   width asked for — a tablet, or a phone — the statement simply becomes
+   the column, continuously, with no breakpoint of its own.
+   ─────────────────────────────────────────────────────── */
+.mlniy-text {
+    width: var(--mlniy-text-width);
+    max-width: 100%;
+
+    margin-top: var(--mlniy-text-top);
+
+    /* The leftover space inside the stage collects under the photo (see
+       the note on .mlniy .carousel), and how much there is depends on
+       the window. --mlniy-text-top is the floor under that: the text
+       never crowds the picture even when the stage is full. */
+    padding-bottom: var(--mlniy-text-top);
+
+    /* The About bio's face and size. Cardo is loaded in index.css at
+       400, 400 italic and 700 — which is exactly the three cuts this
+       statement asks for and no more. */
+    font-family: 'Cardo', var(--sans);
+    font-size: var(--mlniy-text-size);
+    line-height: var(--mlniy-text-leading);
+
+    /* Ragged right, not justified. Justifying a column this narrow opens
+       rivers of white through the paragraphs, and the manuscript is
+       ragged too. */
+    text-align: left;
+}
+
+/* One blank line between paragraphs, which is what the manuscript uses
+   — so the gap is the leading, in em, and it stays one blank line if
+   the type size ever changes. Margin rather than a flex gap because the
+   pause below has to be able to override it on a single element. */
+.mlniy-text p {
+    margin: 0 0 calc(var(--mlniy-text-leading) * 1em);
+
+    /* text-indent, not padding or a first-line pseudo-element: it moves
+       the first line only and leaves every line after it flush, which is
+       exactly what a tab does in the manuscript. It also costs nothing
+       when the paragraph is one line long. */
+    text-indent: var(--mlniy-text-indent);
+}
+
+/* Nothing hangs below the last line. */
+.mlniy-text p:last-child {
+    margin-bottom: 0;
+}
+
+/* ── The two lines that are not indented ───────────────────────────
+   Only the five body paragraphs are tabbed in — the manuscript sets
+   this one and the closing line flush at the margin, and they read as
+   the frame around the prose rather than as more of it. Qualified by
+   the p for the same specificity reason as the closing line below.
+   ─────────────────────────────────────────────────────── */
+.mlniy-text p.mlniy-text-turn {
+    text-indent: 0;
+}
+
+/* The opening date. An h2 by role, but it is set as a line of the text
+   rather than as a heading — same size and face as everything under it,
+   distinguished only by the bold, exactly as the manuscript has it. */
+.mlniy-text-date {
+    margin: 0 0 calc(var(--mlniy-text-leading) * 1em);
+    font-size: inherit;
+    font-weight: 700;
+    line-height: inherit;
+}
+
+/* ── The last line ─────────────────────────────────────
+   The manuscript holds eleven empty lines between "One thing remains
+   forever:" and this, which is a deliberate silence rather than an
+   accident of where a page ended — so it is kept, as a gap rather than
+   as a literal eleven lines. At 18px those would be a little over 300px
+   of nothing, enough on a laptop to put the two lines on separate
+   screens and break the sentence they make together. --mlniy-text-pause
+   is the same beat scaled to fit one view; raise it for a longer hold.
+   ─────────────────────────────────────────────────────── */
+.mlniy-text p.mlniy-text-close {
+    /* Qualified by the p, and not for tidiness: the paragraph rule above
+       is a `margin` SHORTHAND, so it sets margin-top to 0 as well as the
+       gap below — and at one class plus one type it outweighs a lone
+       class here. Without the p this line silently keeps the ordinary
+       one-blank-line gap and the silence never appears. */
+    margin-top: var(--mlniy-text-pause);
+    font-weight: 700;
+
+    /* The one line that is centred rather than ranged left. The indent
+       has to go with it: text-indent is added to the first line before
+       it is centred, so leaving it on would push this line right by half
+       the tab and the centring would be off by ~29px. */
+    text-align: center;
+    text-indent: 0;
+}
+
 /* Block, so the date range takes its own line under the title while
    staying part of the same heading. */
 .mlniy-dates {
@@ -169,6 +360,19 @@
     .mlniy {
         --mlniy-x: 0px;
         --mlniy-top: 0px;
+
+        /* The indent is in em, so it does not shrink when the column
+           does — and the column here is half the width it is on a
+           desktop, which turns the manuscript's tab from 8% of the
+           measure into 17% of it. Far deeper than the page it came
+           from, and enough on a phone to leave the first line looking
+           detached from its own paragraph.
+
+           1.6em is that same 8% of THIS measure, so the paragraphs read
+           the way they do on the page rather than the way a fixed
+           number of ems happens to land. It is also exactly one line of
+           leading, which is where the number came from. */
+        --mlniy-text-indent: 1.6em;
 
         /* The navbar is no longer beside this column, it is above it —
            so unlike on desktop it costs real height, and the frame has

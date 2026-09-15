@@ -41,6 +41,23 @@
 
     /* The photo is not a dismiss target — only the space around it. */
     cursor: default;
+
+    /* ── Leaving the browser its own gestures ───────────────────
+       Horizontal is ours — without claiming it, a sideways drag can be
+       taken for a back-navigation and the viewer simply disappears
+       mid-swipe. pan-y and pinch-zoom stay with the browser, so a
+       reader can still pinch into a photo and move around it; the
+       gesture code's axis lock is the other half of that bargain, since
+       it stands down the moment a drag reads as vertical. */
+    touch-action: pan-y pinch-zoom;
+}
+
+/* Only while the photo springs back from a swipe that did not carry.
+   A swipe that DID carry snaps to centre with no class and no
+   transition, so the next photo arrives where it belongs instead of
+   sliding in from where the last one was let go. */
+.lightbox-photo-settling {
+    transition: transform 200ms ease-out;
 }
 
 /* Shared reset for the three controls. */
@@ -85,6 +102,26 @@
     opacity: 0.5;
 }
 
+/* ── The ends ─────────────────────────────────────────────
+   Only when the caller stops the sequence rather than wrapping it — the
+   carousel does, the gallery doesn't, so in the gallery this never
+   matches. Faded back instead of removed, so the surviving arrow stays
+   put; and aria-disabled rather than the real `disabled` attribute so
+   the button keeps its place in the focus cycle, which is what the
+   dialog's Tab trap walks round.
+   ─────────────────────────────────────────────────────── */
+.lightbox-nav[aria-disabled='true'] {
+    opacity: 0.25;
+    cursor: default;
+}
+
+/* Beats the hover/focus rule above on specificity, so a spent arrow
+   doesn't brighten to 0.5 when the pointer crosses it. */
+.lightbox-nav[aria-disabled='true']:hover,
+.lightbox-nav[aria-disabled='true']:focus-visible {
+    opacity: 0.25;
+}
+
 .lightbox-close {
     top: var(--lightbox-inset);
     right: var(--lightbox-inset);
@@ -106,7 +143,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .lightbox-close,
-    .lightbox-nav {
+    .lightbox-nav,
+    .lightbox-photo-settling {
         transition: none;
     }
 }

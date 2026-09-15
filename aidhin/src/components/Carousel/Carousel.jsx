@@ -35,14 +35,15 @@ function Carousel({ photos, label }){
 
     /* ── The lightbox ─────────────────────────────────────────────
        Clicking the photo opens the same full-screen viewer the gallery
-       uses, on the photo you clicked.
+       uses, on the photo you clicked, and it steps through the set from
+       there like the gallery's does.
 
-       Deliberately WITHOUT onPrev/onNext, which is what makes it a dead
-       end: no arrows inside it, and its arrow keys do nothing. The way
-       on to the next photo is to close it and use the carousel's own
-       arrows, which is the point — one place is in charge of where you
-       are in the sequence, so you always come back to the photo you
-       were looking at rather than somewhere the viewer moved you to. */
+       It is handed THIS component's `view.at` and THIS component's own
+       steppers rather than keeping a position of its own. That's what
+       keeps the two in agreement: an arrow inside the viewer moves the
+       carousel underneath it, so whichever photo you were looking at
+       when you closed is the one still on the page. Nothing is left to
+       resynchronise on close, because nothing ever diverged. */
     const [zoomed, setZoomed] = useState(false)
 
     const openZoom = useCallback(() => setZoomed(true), [])
@@ -57,20 +58,12 @@ function Carousel({ photos, label }){
        is identical, so a click on a spent arrow can't kick off a
        pointless cross-fade of a photo dissolving into itself. */
     const step = useCallback((delta) => {
-        /* Frozen while the lightbox is up. The overlay already covers the
-           arrows so they can't be clicked, but the keyboard can still
-           reach this, and a carousel that quietly moved on underneath
-           the viewer would drop you somewhere else on close. One guard
-           here rather than at each caller, so nothing can step by a
-           route this forgets about. */
-        if (zoomed) return
-
         setView((prev) => {
             const next = prev.at + delta
             if (next < 0 || next > photos.length - 1) return prev
             return { at: next, from: prev.at }
         })
-    }, [photos.length, zoomed])
+    }, [photos.length])
 
     const showPrev = useCallback(() => step(-1), [step])
     const showNext = useCallback(() => step(1), [step])
@@ -105,6 +98,13 @@ function Carousel({ photos, label }){
        because the event bubbles up to here. */
     const onKeyDown = (event) => {
         if (!many) return
+        /* While the viewer is up it owns the arrow keys — it listens on
+           the document, so it hears them wherever focus sits. Its focus
+           trap should keep every keystroke inside the dialog and away
+           from this region, but if one ever did reach both handlers the
+           carousel would step twice for one press. Cheaper to stand down
+           than to rely on that. */
+        if (zoomed) return
         if (event.key === 'ArrowLeft') {
             event.preventDefault()
             showPrev()
@@ -224,8 +224,9 @@ function Carousel({ photos, label }){
         {/* Outside .carousel, not inside it. The region above has an
             onKeyDown for its arrow keys, and anything rendered within it
             would bubble every keystroke straight into that handler — so
-            a lightbox nested there would step the carousel behind itself
-            despite having no arrows of its own.
+            one press inside a lightbox nested there would step twice:
+            once through the viewer's own handler, and again through this
+            region's.
 
             The Lightbox portals its DOM into <body>, but that does NOT
             make the placement here academic: React dispatches events
@@ -238,6 +239,14 @@ function Carousel({ photos, label }){
                 index={view.at}
                 label={label}
                 onClose={closeZoom}
+                onPrev={showPrev}
+                onNext={showNext}
+                /* The carousel stops at both ends rather than wrapping,
+                   so the viewer has to as well — without these it would
+                   draw a live arrow at the last photo whose only effect
+                   is the `return prev` bail-out inside step(). */
+                atStart={atStart}
+                atEnd={atEnd}
             />
         )}
         </>
